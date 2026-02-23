@@ -612,6 +612,7 @@ def tabulate_ff_dh_short():
           })
         })
 
+
 def tabulate_ff_dh_schnorr():
   with open("ff-dh-schnorr-params.csv", "w+") as file:
     csv_writer = csv.DictWriter(file, fieldnames=[
