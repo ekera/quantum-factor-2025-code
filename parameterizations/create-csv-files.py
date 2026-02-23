@@ -557,8 +557,8 @@ rsa_single_options = [
 ]
 
 
-def tabulate_ff_dh_short(csv_prefix):
-  with open(csv_prefix + "-params.csv", "w+") as file:
+def tabulate_ff_dh_short():
+  with open("ff-dh-short-params.csv", "w+") as file:
     csv_writer = csv.DictWriter(file, fieldnames=[
       "modulus_bitlength",
       "num_input_qubits",
@@ -612,8 +612,8 @@ def tabulate_ff_dh_short(csv_prefix):
           })
         })
 
-def tabulate_ff_dh_schnorr(csv_prefix):
-  with open(csv_prefix + "-params.csv", "w+") as file:
+def tabulate_ff_dh_schnorr():
+  with open("ff-dh-schnorr-params.csv", "w+") as file:
     csv_writer = csv.DictWriter(file, fieldnames=[
       "modulus_bitlength",
       "num_input_qubits",
@@ -665,8 +665,8 @@ def tabulate_ff_dh_schnorr(csv_prefix):
         })
 
 
-def tabulate_rsa(csv_prefix):
-  with open(csv_prefix + "-params.csv", "w+") as file:
+def tabulate_rsa():
+  with open("rsa-params.csv", "w+") as file:
     csv_writer = csv.DictWriter(file, fieldnames=[
       "modulus_bitlength",
       "num_input_qubits",
@@ -721,6 +721,6 @@ def tabulate_rsa(csv_prefix):
         })
 
 if __name__ == '__main__':
-  tabulate_rsa("rsa")
-  tabulate_ff_dh_short("ff-dh-short")
-  tabulate_ff_dh_schnorr("ff-dh-schnorr")
+  tabulate_rsa()
+  tabulate_ff_dh_short()
+  tabulate_ff_dh_schnorr()
