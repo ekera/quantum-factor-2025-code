@@ -3,10 +3,46 @@ import json
 
 from math import ceil
 
+nist_model = {
+  512: 56,
+  768: 72,
+  1024: 80,
+  1536: 96,
+  2048: 112,
+  3072: 128,
+  4096: 152,
+  6144: 176,
+  8192: 200
+}
+
+def strength_level_for_modulus_length(modulus_length):
+  if modulus_length not in nist_model.keys():
+    raise Exception("Error: Unsupported modulus length.");
+
+  return nist_model[modulus_length];
+
+
+def sigma_for_n(n):
+  if n == 2:
+    return 7
+  if n in range(3, 5 + 1):
+    return 8
+  if n in range(6, 11 + 1):
+    return 9
+  if n in range(12, 22 + 1):
+    return 10
+  if n in range(23, 45 + 1):
+    return 11
+  if n in range(46, 91 + 1):
+    return 12
+
+  raise Exception("Error: Unsupported number of runs n.")
+
+
 ff_dh_short_dlp_params = [
-    # modulus length, strength level, [s, runs] combinations
+    # modulus length, [s, runs] combinations
     # (for >= 99% success probability)
-    [ 512,  56, # => 112-bit logarithm
+    [ 512, # => 112-bit logarithm
         [[ 2,  3],
          [ 3,  4],
          [ 4,  6],
@@ -16,7 +52,7 @@ ff_dh_short_dlp_params = [
          [ 8, 22],
          [ 9, 28],
          [10, 37]]],
-    [ 768,  72, # => 144-bit logarithm
+    [ 768, # => 144-bit logarithm
         [[ 2,  3],
          [ 3,  4],
          [ 4,  6],
@@ -26,7 +62,7 @@ ff_dh_short_dlp_params = [
          [ 8, 16],
          [ 9, 20],
          [10, 24]]],
-    [1024,  80, # => 160-bit logarithm
+    [1024, # => 160-bit logarithm
         [[ 2,  3],
          [ 3,  4],
          [ 4,  6],
@@ -36,7 +72,7 @@ ff_dh_short_dlp_params = [
          [ 8, 14],
          [ 9, 18],
          [10, 23]]],
-    [1536,  96, # => 192-bit logarithm
+    [1536, # => 192-bit logarithm
         [[ 2,  3],
          [ 3,  4],
          [ 4,  5],
@@ -47,7 +83,7 @@ ff_dh_short_dlp_params = [
          [ 9, 15],
          [10, 17],
          [11, 21]]],
-    [2048, 112, # => 224-bit logarithm
+    [2048, # => 224-bit logarithm
         [[ 2,  3],
          [ 3,  4],
          [ 4,  5],
@@ -59,7 +95,7 @@ ff_dh_short_dlp_params = [
          [10, 16],
          [11, 19],
          [12, 22]]],
-    [3072, 128, # => 256-bit logarithm
+    [3072, # => 256-bit logarithm
         [[ 2,  3],
          [ 3,  4],
          [ 4,  5],
@@ -72,7 +108,7 @@ ff_dh_short_dlp_params = [
          [11, 17],
          [12, 20],
          [13, 23]]],
-    [4096, 152, # => 304-bit logarithm
+    [4096, # => 304-bit logarithm
         [[2,   3],
          [3,   4],
          [4,   5],
@@ -86,7 +122,7 @@ ff_dh_short_dlp_params = [
          [12, 18],
          [13, 20],
          [14, 24]]],
-    [6144, 176, # => 352-bit logarithm
+    [6144, # => 352-bit logarithm
         [[ 2,  3],
          [ 3,  4],
          [ 4,  5],
@@ -102,7 +138,7 @@ ff_dh_short_dlp_params = [
          [14, 21],
          [15, 24],
          [16, 27]]],
-    [8192, 200, # => 400-bit logarithm
+    [8192, # => 400-bit logarithm
         [[ 2,  3],
          [ 3,  4],
          [ 4,  5],
@@ -115,7 +151,7 @@ ff_dh_short_dlp_params = [
          [11, 15],
          [12, 16],
          [13, 18],
-         [14, 20], 
+         [14, 20],
          [15, 22],
          [16, 25],
          [17, 27]]],
@@ -130,9 +166,9 @@ ff_dh_short_dlp_single_options = [
 ]
 
 ff_dh_schnorr_dlp_params = [
-    # modulus length, strength level, [s, runs, sigma] combinations
+    # modulus length, [s, runs, sigma] combinations
     # (for >= 99% success probability)
-    [ 512,  56, # => 112-bit logarithm
+    [ 512, # => 112-bit logarithm
         [[ 2,  3,  8],
          [ 3,  4,  8],
          [ 4,  6,  9],
@@ -142,7 +178,7 @@ ff_dh_schnorr_dlp_params = [
          [ 8, 20, 10],
          [ 9, 23, 11],
          [10, 32, 11]]],
-    [ 768,  72, # => 144-bit logarithm
+    [ 768, # => 144-bit logarithm
         [[ 2,  3,  8],
          [ 3,  4,  8],
          [ 4,  6,  9],
@@ -152,17 +188,17 @@ ff_dh_schnorr_dlp_params = [
          [ 8, 15, 10],
          [ 9, 19, 10],
          [10, 21, 11]]], # or [10, 23, 10]
-    [1024,  80, # => 160-bit logarithm
+    [1024, # => 160-bit logarithm
         [[ 2,  3,  8],
          [ 3,  4,  8],
          [ 4,  5,  8],
          [ 5,  7,  9],
          [ 6,  9,  9],
-         [ 7, 11, 10],
+         [ 7, 11,  9],
          [ 8, 14, 10],
          [ 9, 17, 10],
          [10, 22, 10]]],
-    [1536,  96, # => 192-bit logarithm
+    [1536, # => 192-bit logarithm
         [[ 2,  3,  8],
          [ 3,  4,  8],
          [ 4,  5,  8],
@@ -174,7 +210,7 @@ ff_dh_schnorr_dlp_params = [
          [10, 17, 10],
          [11, 20, 10],
          [12, 25, 11]]],
-    [2048, 112, # => 224-bit logarithm
+    [2048, # => 224-bit logarithm
         [[ 2,  3,  8],
          [ 3,  4,  8],
          [ 4,  5,  8],
@@ -186,7 +222,7 @@ ff_dh_schnorr_dlp_params = [
          [10, 15, 10],
          [11, 18, 10],
          [12, 22, 10]]],
-    [3072, 128, # => 256-bit logarithm
+    [3072, # => 256-bit logarithm
         [[ 2,  3,  8],
          [ 3,  4,  8],
          [ 4,  5,  8],
@@ -196,11 +232,11 @@ ff_dh_schnorr_dlp_params = [
          [ 8, 11,  9],
          [ 9, 13, 10],
          [10, 15, 10],
-         [11, 17, 10], 
+         [11, 17, 10],
          [12, 19, 10],
          [13, 22, 11], # or [13, 23, 10]
          [14, 24, 11]]],
-    [4096, 152, # => 304-bit logarithm
+    [4096, # => 304-bit logarithm
         [[ 2,  3,  8],
          [ 3,  4,  8],
          [ 4,  5,  8],
@@ -216,7 +252,7 @@ ff_dh_schnorr_dlp_params = [
          [14, 22, 11], # or [14, 23, 10]
          [15, 24, 11],
          [16, 29, 11]]],
-    [6144, 176, # => 352-bit logarithm
+    [6144, # => 352-bit logarithm
         [[ 2,  3,  8],
          [ 3,  4,  8],
          [ 4,  5,  8],
@@ -232,7 +268,7 @@ ff_dh_schnorr_dlp_params = [
          [14, 21, 10],
          [15, 23, 11],
          [16, 26, 11]]],
-    [8192, 200, # => 400-bit logarithm
+    [8192, # => 400-bit logarithm
         [[ 2,  3,  8],
          [ 3,  4,  8],
          [ 4,  5,  8],
@@ -240,7 +276,7 @@ ff_dh_schnorr_dlp_params = [
          [ 6,  7,  9],
          [ 7,  8,  9],
          [ 8, 10,  9],
-         [ 9, 11, 10],
+         [ 9, 11,  9],
          [10, 13, 10],
          [11, 14, 10],
          [12, 16, 10],
@@ -253,7 +289,7 @@ ff_dh_schnorr_dlp_params = [
 ]
 
 rsa_params = [
-    # modulus length, [s, runs] combinations for >= 99% success probability
+    # modulus length, [s, runs] combinations (for >= 99% success probability)
     [ 512, # => 255-bit logarithm
         [[ 2,  3],
          [ 3,  4],
@@ -334,7 +370,7 @@ rsa_params = [
          [ 6,  7],
          [ 7,  8],
          [ 8,  9],
-         [ 9, 10], 
+         [ 9, 10],
          [10, 11],
          [11, 13],
          [12, 14],
@@ -483,7 +519,8 @@ rsa_params = [
          [50, 59],
          [51, 60],
          [52, 61],
-         [53, 64]]],
+         # [53, 64]
+         ]],
     [8192, # => 4091-bit logarithm
         [[ 2,  3],
          [ 3,  4],
@@ -545,7 +582,8 @@ rsa_params = [
          [59, 68],
          [60, 69],
          [61, 70],
-         [62, 73]]],
+         # [62, 73]
+         ]],
 ]
 
 rsa_single_options = [
@@ -558,6 +596,8 @@ rsa_single_options = [
 
 
 def tabulate_ff_dh_short():
+
+  # All combinations.
   with open("ff-dh-short-params.csv", "w+") as file:
     csv_writer = csv.DictWriter(file, fieldnames=[
       "modulus_bitlength",
@@ -567,7 +607,8 @@ def tabulate_ff_dh_short():
       "details"])
     csv_writer.writeheader()
 
-    for [modulus_length, z, options] in ff_dh_short_dlp_params:
+    for [modulus_length, options] in ff_dh_short_dlp_params:
+      z = strength_level_for_modulus_length(modulus_length)
       m = 2 * z
 
       # Single run.
@@ -612,8 +653,80 @@ def tabulate_ff_dh_short():
           })
         })
 
+  # Single run.
+  with open("ff-dh-short-single-run-params.csv", "w+") as file:
+    csv_writer = csv.DictWriter(file, fieldnames=[
+      "modulus_bitlength",
+      "num_input_qubits",
+      "num_shots",
+      "pp_success_probability",
+      "details"])
+    csv_writer.writeheader()
+
+    for [modulus_length, options] in ff_dh_short_dlp_params:
+      z = strength_level_for_modulus_length(modulus_length)
+      m = 2 * z
+
+      # Single run.
+      for [delta, pp_tau, pp_t, pp_success_probability, pp_complexity] in \
+        ff_dh_short_dlp_single_options:
+        l = m - delta
+        num_input_qubits = m + 2 * l
+
+        csv_writer.writerow({
+          "modulus_bitlength": modulus_length,
+          "num_input_qubits": num_input_qubits,
+          "num_shots": 1,
+          "pp_success_probability": pp_success_probability,
+          "details": json.dumps({
+            "z": z,
+            "m": m,
+            "delta": delta,
+            "l": l,
+            "pp_tau": pp_tau,
+            "pp_t": pp_t,
+            "pp_complexity": pp_complexity,
+            "algorithms": ["EH17", "E23p"]
+          })
+        })
+
+  # Large tradeoff factor s.
+  with open("ff-dh-short-large-s-params.csv", "w+") as file:
+    csv_writer = csv.DictWriter(file, fieldnames=[
+      "modulus_bitlength",
+      "num_input_qubits",
+      "num_shots",
+      "pp_success_probability",
+      "details"])
+    csv_writer.writeheader()
+
+    for [modulus_length, options] in ff_dh_short_dlp_params:
+      z = strength_level_for_modulus_length(modulus_length)
+      m = 2 * z
+
+      [s, n] = max(options, key=lambda x: x[0])
+
+      l = ceil(m / s)
+      num_input_qubits = m + 2 * l
+
+      csv_writer.writerow({
+        "modulus_bitlength": modulus_length,
+        "num_input_qubits": num_input_qubits,
+        "num_shots": n,
+        "pp_success_probability": 0.99,
+        "details": json.dumps({
+          "z": z,
+          "m": m,
+          "s": s,
+          "l": l,
+          "algorithms": ["EH17", "E20"]
+        })
+      })
+
 
 def tabulate_ff_dh_schnorr():
+
+  # All combinations.
   with open("ff-dh-schnorr-params.csv", "w+") as file:
     csv_writer = csv.DictWriter(file, fieldnames=[
       "modulus_bitlength",
@@ -623,7 +736,8 @@ def tabulate_ff_dh_schnorr():
       "details"])
     csv_writer.writeheader()
 
-    for [modulus_length, z, options] in ff_dh_schnorr_dlp_params:
+    for [modulus_length, options] in ff_dh_schnorr_dlp_params:
+      z = strength_level_for_modulus_length(modulus_length)
       m = 2 * z
 
       # Single run.
@@ -640,6 +754,7 @@ def tabulate_ff_dh_schnorr():
           "z": z,
           "m": m,
           "sigma": sigma,
+          "s": 1,
           "l": l,
           "algorithms": ["E19p"]
         })
@@ -665,8 +780,78 @@ def tabulate_ff_dh_schnorr():
           })
         })
 
+  # Single run.
+  with open("ff-dh-schnorr-single-run-params.csv", "w+") as file:
+    csv_writer = csv.DictWriter(file, fieldnames=[
+      "modulus_bitlength",
+      "num_input_qubits",
+      "num_shots",
+      "pp_success_probability",
+      "details"])
+    csv_writer.writeheader()
+
+    for [modulus_length, options] in ff_dh_schnorr_dlp_params:
+      z = strength_level_for_modulus_length(modulus_length)
+      m = 2 * z
+
+      # Single run.
+      l = m
+      sigma = 0
+      num_input_qubits = m + sigma + l
+
+      csv_writer.writerow({
+        "modulus_bitlength": modulus_length,
+        "num_input_qubits": num_input_qubits,
+        "num_shots": 1,
+        "pp_success_probability": 0.9999,
+        "details": json.dumps({
+          "z": z,
+          "m": m,
+          "sigma": sigma,
+          "s": 1,
+          "l": l,
+          "algorithms": ["E19p"]
+        })
+      })
+
+  # Large tradeoff factor s.
+  with open("ff-dh-schnorr-large-s-params.csv", "w+") as file:
+    csv_writer = csv.DictWriter(file, fieldnames=[
+      "modulus_bitlength",
+      "num_input_qubits",
+      "num_shots",
+      "pp_success_probability",
+      "details"])
+    csv_writer.writeheader()
+
+    for [modulus_length, options] in ff_dh_schnorr_dlp_params:
+      z = strength_level_for_modulus_length(modulus_length)
+      m = 2 * z
+
+      [s, n, sigma] = max(options, key=lambda x: x[0])
+
+      l = ceil(m / s)
+      num_input_qubits = m + sigma + l
+
+      csv_writer.writerow({
+        "modulus_bitlength": modulus_length,
+        "num_input_qubits": num_input_qubits,
+        "num_shots": n,
+        "pp_success_probability": 0.99,
+        "details": json.dumps({
+          "z": z,
+          "m": m,
+          "sigma": sigma,
+          "s": s,
+          "l": l,
+          "algorithms": ["E19p"]
+        })
+      })
+
 
 def tabulate_rsa():
+
+  # All combinations.
   with open("rsa-params.csv", "w+") as file:
     csv_writer = csv.DictWriter(file, fieldnames=[
       "modulus_bitlength",
@@ -677,6 +862,8 @@ def tabulate_rsa():
     csv_writer.writeheader()
 
     for [modulus_length, options] in rsa_params:
+      z = strength_level_for_modulus_length(modulus_length)
+
       if 0 != modulus_length % 2:
         raise Exception("Error: The modulus length must be even.")
       m = modulus_length // 2 - 1
@@ -693,6 +880,7 @@ def tabulate_rsa():
           "num_shots": 1,
           "pp_success_probability": pp_success_probability,
           "details": json.dumps({
+            "z": z,
             "m": m,
             "delta": delta,
             "l": l,
@@ -714,12 +902,89 @@ def tabulate_rsa():
           "num_shots": n,
           "pp_success_probability": 0.99,
           "details": json.dumps({
+            "z": z,
             "m": m,
             "s": s,
             "l": l,
             "algorithms": ["EH17", "E20"]
           })
         })
+
+  # Single run.
+  with open("rsa-single-run-params.csv", "w+") as file:
+    csv_writer = csv.DictWriter(file, fieldnames=[
+      "modulus_bitlength",
+      "num_input_qubits",
+      "num_shots",
+      "pp_success_probability",
+      "details"])
+    csv_writer.writeheader()
+
+    for [modulus_length, options] in rsa_params:
+      z = strength_level_for_modulus_length(modulus_length)
+
+      if 0 != modulus_length % 2:
+        raise Exception("Error: The modulus length must be even.")
+      m = modulus_length // 2 - 1
+
+      # Single run.
+      for [delta, pp_tau, pp_t, pp_success_probability, pp_complexity] in \
+        rsa_single_options:
+        l = m - delta
+        num_input_qubits = m + 2 * l
+
+        csv_writer.writerow({
+          "modulus_bitlength": modulus_length,
+          "num_input_qubits": num_input_qubits,
+          "num_shots": 1,
+          "pp_success_probability": pp_success_probability,
+          "details": json.dumps({
+            "z": z,
+            "m": m,
+            "delta": delta,
+            "l": l,
+            "pp_tau": pp_tau,
+            "pp_t": pp_t,
+            "pp_complexity": pp_complexity,
+            "algorithms": ["EH17", "E23p"]
+          })
+        })
+
+  # Large tradeoff factor s.
+  with open("rsa-large-s-params.csv", "w+") as file:
+    csv_writer = csv.DictWriter(file, fieldnames=[
+      "modulus_bitlength",
+      "num_input_qubits",
+      "num_shots",
+      "pp_success_probability",
+      "details"])
+    csv_writer.writeheader()
+
+    for [modulus_length, options] in rsa_params:
+      z = strength_level_for_modulus_length(modulus_length)
+
+      if 0 != modulus_length % 2:
+        raise Exception("Error: The modulus length must be even.")
+      m = modulus_length // 2 - 1
+
+      [s, n] = max(options, key=lambda x: x[0])
+
+      l = ceil(m / s)
+      num_input_qubits = m + 2 * l
+
+      csv_writer.writerow({
+        "modulus_bitlength": modulus_length,
+        "num_input_qubits": num_input_qubits,
+        "num_shots": n,
+        "pp_success_probability": 0.99,
+        "details": json.dumps({
+          "z": z,
+          "m": m,
+          "s": s,
+          "l": l,
+          "algorithms": ["EH17", "E20"]
+        })
+      })
 
 
 def identify_improvements_rsa():
