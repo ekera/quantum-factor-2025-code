@@ -721,7 +721,248 @@ def tabulate_rsa():
           })
         })
 
+
+def identify_improvements_rsa():
+  additional_rsa_params = [];
+
+  with open("rsa-additional-params.csv", "w+") as csv_file:
+    csv_writer = csv.DictWriter(csv_file, fieldnames=[
+      "modulus_bitlength",
+      "num_input_qubits",
+      "num_shots",
+      "pp_success_probability",
+      "details"])
+    csv_writer.writeheader()
+
+    with open("rsa-additional.sh", "w+") as sh_file:
+      print("#!/bin/sh\n", file = sh_file)
+
+      for [modulus_length, options] in rsa_params:
+        
+        additional_options = [];
+
+        if 0 != modulus_length % 2:
+          raise Exception("Error: The modulus length must be even.")
+        m = modulus_length // 2 - 1
+
+        z = strength_level_for_modulus_length(modulus_length);
+
+        # Two or more runs.
+        max_n = max(option[1] for option in options);
+
+        for n in range(2, max_n + 1):
+          ss = [sp for sp, np in options if np == n]
+
+          if ss == []:
+            lp = ceil(m / n) + 9
+
+            print(f"# Additional entry: {m} {lp} requiring {n} run(s).", file = sh_file)
+            print(f"mpirun ./generate_linear_distribution -dim 8192 -max -l {m} {lp}", file = sh_file)
+            print(f"mpirun ./estimate_runs_linear_distribution \\\n"
+                  f"   distributions/linear-distribution-max-dim-8192-d-m-{m}-l-{lp}.txt\n", file = sh_file)
+            
+            additional_options.append([lp, n])
+
+            csv_writer.writerow({
+              "modulus_bitlength": modulus_length,
+              "num_input_qubits": m + 2 * lp,
+              "num_shots": n,
+              "pp_success_probability": 0.99,
+              "details": json.dumps({
+                "z": z,
+                "m": m,
+                "l": lp,
+                "algorithms": ["EH17", "E20"]
+              })
+            })
+          else:
+            s = min(ss)
+
+            l = ceil(m / s)
+            lp = ceil(m / n) + 9
+
+            print(s, "=>", round(100 * m / lp) / 100)
+
+            if lp < l:
+              print(f"# Replacement for: {m} {ss} ({l}) requiring {n} run(s). Benefit: {l - lp} {(l - lp) * n} {float(l / lp)}", file = sh_file)
+              print(f"mpirun ./generate_linear_distribution -dim 8192 -max -l {m} {lp}", file = sh_file)
+              print(f"mpirun ./estimate_runs_linear_distribution \\\n"
+                    f"   distributions/linear-distribution-max-dim-8192-d-m-{m}-l-{lp}.txt\n", file = sh_file)
+
+              additional_options.append([lp, n])
+
+              csv_writer.writerow({
+                "modulus_bitlength": modulus_length,
+                "num_input_qubits": m + 2 * lp,
+                "num_shots": n,
+                "pp_success_probability": 0.99,
+                "details": json.dumps({
+                  "z": z,
+                  "m": m,
+                  "replaces_s": s,
+                  "l": lp,
+                  "algorithms": ["EH17", "E20"]
+                })
+              })
+
+        additional_rsa_params.append([modulus_length, additional_options])
+    
+    print(additional_rsa_params);
+
+
+def identify_improvements_ff_dh_schnorr():
+  with open("ff-dh-schnorr-additional-params.csv", "w+") as csv_file:
+    csv_writer = csv.DictWriter(csv_file, fieldnames=[
+      "modulus_bitlength",
+      "num_input_qubits",
+      "num_shots",
+      "pp_success_probability",
+      "details"])
+    csv_writer.writeheader()
+
+    with open("ff-dh-schnorr-additional.sh", "w+") as sh_file:
+      print("#!/bin/sh\n", file = sh_file)
+
+      for [modulus_length, options] in ff_dh_schnorr_dlp_params:
+        z = strength_level_for_modulus_length(modulus_length)
+        m = 2 * z
+
+        # Two or more runs.
+        max_n = max(option[1] for option in options);
+
+        for n in range(2, max_n + 1):
+          ss_sigmas = [[sp, sigmap] for sp, np, sigmap in options if np == n]
+
+          if ss_sigmas == []:
+            sigma = sigma_for_n(n);
+
+            lp = ceil(m / n) + 9
+
+            print(f"# Additional entry: {m} {sigma} {lp} requiring {n} run(s).", file = sh_file)
+            print(f"mpirun ./generate_diagonal_distribution -dim 8192 -l {m} {sigma} {lp}", file = sh_file)
+            print(f"mpirun ./estimate_runs_diagonal_distribution \\\n"
+                  f"   distributions/diagonal-distribution-det-dim-8192-m-{m}-sigma-{sigma}-l-{lp}.txt\n", file = sh_file)
+
+            csv_writer.writerow({
+              "modulus_bitlength": modulus_length,
+              "num_input_qubits": m + sigma + lp,
+              "num_shots": n,
+              "pp_success_probability": 0.99,
+              "details": json.dumps({
+                "z": z,
+                "m": m,
+                "sigma": sigma,
+                # "s": s,
+                "l": lp,
+                "algorithms": ["E19p"]
+              })
+            })
+          else:
+            [s, sigma] = min(ss_sigmas, key = lambda x: x[0])
+
+            l = ceil(m / s)
+            lp = ceil(m / n) + 9
+
+            if lp < l:
+              print(f"# Replacement for: {m} {sigma} {s} ({l}) requiring {n} run(s). Benefit: {l - lp} {(l - lp) * n} {float(l / lp)}", file = sh_file)
+              print(f"mpirun ./generate_diagonal_distribution -dim 8192 -l {m} {sigma} {lp}", file = sh_file)
+              print(f"mpirun ./estimate_runs_diagonal_distribution \\\n"
+                    f"   distributions/diagonal-distribution-det-dim-8192-m-{m}-sigma-{sigma}-l-{lp}.txt\n", file = sh_file)
+              
+              csv_writer.writerow({
+                "modulus_bitlength": modulus_length,
+                "num_input_qubits": m + sigma + lp,
+                "num_shots": n,
+                "pp_success_probability": 0.99,
+                "details": json.dumps({
+                  "z": z,
+                  "m": m,
+                  "sigma": sigma,
+                  # "s": s,
+                  "replaces_s": s,
+                  "l": lp,
+                  "algorithms": ["E19p"]
+                })
+              })
+
+
+def identify_improvements_ff_dh_short():
+  with open("ff-dh-short-additional-params.csv", "w+") as csv_file:
+    csv_writer = csv.DictWriter(csv_file, fieldnames=[
+      "modulus_bitlength",
+      "num_input_qubits",
+      "num_shots",
+      "pp_success_probability",
+      "details"])
+    csv_writer.writeheader()
+
+    with open("ff-dh-short-additional.sh", "w+") as sh_file:
+      print("#!/bin/sh\n", file = sh_file)
+
+      for [modulus_length, options] in ff_dh_short_dlp_params:
+        z = strength_level_for_modulus_length(modulus_length)
+        m = 2 * z
+
+        # Two or more runs.
+        max_n = max(option[1] for option in options);
+
+        for n in range(2, max_n + 1):
+          ss = [sp for sp, np in options if np == n]
+
+          if ss == []:
+            lp = ceil(m / n) + 9
+
+            print(f"# Additional entry: {m} {lp} requiring {n} run(s).", file = sh_file)
+            print(f"mpirun ./generate_linear_distribution -dim 8192 -max -l {m} {lp}", file = sh_file)
+            print(f"mpirun ./estimate_runs_linear_distribution \\\n"
+                  f"   distributions/linear-distribution-max-dim-8192-d-m-{m}-l-{lp}.txt\n", file = sh_file)
+
+            csv_writer.writerow({
+              "modulus_bitlength": modulus_length,
+              "num_input_qubits": m + 2 * lp,
+              "num_shots": n,
+              "pp_success_probability": 0.99,
+              "details": json.dumps({
+                "z": z,
+                "m": m,
+                # "s": s,
+                "l": lp,
+                "algorithms": ["EH17", "E20"]
+              })
+            })
+          else:
+            s = min(ss)
+
+            l = ceil(m / s)
+            lp = ceil(m / n) + 9
+
+            if lp < l:
+              print(f"# Replacement for: {m} {ss} ({l}) requiring {n} run(s). Benefit: {l - lp} {(l - lp) * n} {float(l / lp)}", file = sh_file)
+              print(f"mpirun ./generate_linear_distribution -dim 8192 -max -l {m} {lp}", file = sh_file)
+              print(f"mpirun ./estimate_runs_linear_distribution \\\n"
+                    f"   distributions/linear-distribution-max-dim-8192-d-m-{m}-l-{lp}.txt\n", file = sh_file)
+
+              csv_writer.writerow({
+                "modulus_bitlength": modulus_length,
+                "num_input_qubits": m + 2 * lp,
+                "num_shots": n,
+                "pp_success_probability": 0.99,
+                "details": json.dumps({
+                  "z": z,
+                  "m": m,
+                  # "s": s,
+                  "replaces_s": s,
+                  "l": lp,
+                  "algorithms": ["EH17", "E20"]
+                })
+              })
+
+
 if __name__ == '__main__':
   tabulate_rsa()
   tabulate_ff_dh_short()
   tabulate_ff_dh_schnorr()
+
+  # identify_improvements_rsa()
+  # identify_improvements_ff_dh_short()
+  # identify_improvements_ff_dh_schnorr()
